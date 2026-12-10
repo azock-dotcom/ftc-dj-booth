@@ -110,7 +110,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 
     <div class="card" id="vidCard">
       <h2 style="margin:0 0 6px">Opening Ceremony Videos 🎬</h2>
-      <div class="sub">Pick your videos folder once. The Booth matches the RTX, game animation and sponsor videos and remembers them in this browser.</div>
+      <div class="sub">Each FIRST video is linked to FIRST's Box folder, so ▶ Play works on any computer. For the smoothest playback in the gym, also load a folder of downloaded copies; the Booth plays those first.</div>
       <div class="row" style="margin-top:10px">
         <label class="btn">📁 Load my videos folder<input type="file" id="folderPick" webkitdirectory multiple hidden></label>
         <button class="btn ghost small" id="vidReset">Reset checkmarks</button>
@@ -353,10 +353,11 @@ const sets=[
 ];
 
 /* ---------- Opening ceremony videos (local files, saved in this browser) ---------- */
+const BOX='https://usfirst.app.box.com/s/ygcl719ljhs2lhz833kyop365s4jw1sg/file/';
 const VSLOTS=[
-  {id:'rtx',title:'RTX Welcome Video (MUST PLAY)',re:/rtx|welcome/i},
-  {id:'anim',title:'BIOBUZZ Game Animation',re:/animation/i},
-  {id:'walk',title:'BIOBUZZ Field Walkthrough',re:/walkthrough/i},
+  {id:'rtx',title:'RTX Welcome Video (MUST PLAY)',re:/rtx|welcome/i,link:BOX+'2470777717790'},
+  {id:'anim',title:'BIOBUZZ Game Animation (Short)',re:/animation/i,link:BOX+'2524279696063'},
+  {id:'walk',title:'BIOBUZZ Field Walkthrough',re:/walkthrough/i,link:BOX+'2470769503066'},
 ];
 let vdone=saved.vdone||{}; let vnames=saved.vnames||{}; let vextra=saved.vextra||[];
 let db=null;
@@ -366,13 +367,23 @@ async function getF(k){const d=await idb();if(!d)return null;return new Promise(
 const mem={};
 function allV(){ return VSLOTS.concat(vextra); }
 function renderV(){
-  $('vidList').innerHTML=allV().map(v=>`<div class="vid ${vnames[v.id]?'ok':''} ${vdone[v.id]?'done':''}"><div><div class="vt">${esc(v.title)}</div><div class="vs">${vnames[v.id]?'✓ '+esc(vnames[v.id]):'Not loaded yet'}</div></div>
-    <div class="row"><button class="btn small" data-p="${v.id}">▶ Play</button><button class="btn ghost small" data-d="${v.id}">${vdone[v.id]?'Undo':'✓'}</button></div></div>`).join('');
+  $('vidList').innerHTML=allV().map(v=>`<div class="vid ${vnames[v.id]?'ok':''} ${vdone[v.id]?'done':''}"><div><div class="vt">${esc(v.title)}</div><div class="vs">${vnames[v.id]?'✓ File on this laptop: '+esc(vnames[v.id]):(v.link?'Plays from its online link (load the folder for a Wi-Fi proof backup)':'Not loaded yet')}</div></div>
+    <div class="row"><button class="btn small" data-p="${v.id}">▶ Play</button>${v.link?`<button class="btn ghost small" data-l="${v.id}" title="Open the online link">🔗</button>`:''}<button class="btn ghost small" data-d="${v.id}">${vdone[v.id]?'Undo':'✓'}</button></div></div>`).join('')
+    +`<button class="add" id="addVid" style="width:100%;min-height:44px;margin-top:8px">＋ Add a video link (sponsor video on YouTube, Google Drive or Box)</button>`;
+  $('addVid').onclick=()=>{ const link=prompt('Paste the video link (YouTube, Google Drive or Box). Make sure it is shared so anyone with the link can view it.'); if(!link||!/^https?:\/\//.test(link)) return;
+    const title=prompt('Name to show (for example, Shaw Industries sponsor video):')||'Sponsor video';
+    vextra.push({id:'x'+Date.now(),title,link}); saved.vextra=vextra; persist(); renderV(); };
+}
+function openLink(v){
+  let u=v.link,m;
+  if(m=u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/)) u='https://www.youtube.com/watch?v='+m[1];
+  if(ctl) ctl.pause(); stopPads(); window.open(u,'_blank');
 }
 $('vidList').onclick=async e=>{
-  const p=e.target.dataset.p, d=e.target.dataset.d;
+  const p=e.target.dataset.p, d=e.target.dataset.d, l=e.target.dataset.l;
   if(d){ vdone[d]=!vdone[d]; saved.vdone=vdone; persist(); renderV(); }
-  if(p){ const f=mem[p]||await getF(p); if(!f){ alert('Load your videos folder first.'); return; }
+  if(l){ openLink(allV().find(x=>x.id===l)); }
+  if(p){ const f=mem[p]||await getF(p); if(!f){ const v=allV().find(x=>x.id===p); if(v&&v.link){ openLink(v); return; } alert('Load your videos folder first.'); return; }
     if(ctl) ctl.pause(); stopPads(); const v=allV().find(x=>x.id===p);
     $('ovtitle').textContent=v.title; $('ovv').src=URL.createObjectURL(f); $('ov').classList.add('on'); $('ovv').play(); }
 };
