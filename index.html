@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[cy]BEARTECH FTC DJ Booth</title>
+<style>
+:root{
+  --bg:#1a032f; --panel:#270444; --panel2:#35105a; --line:#56307f;
+  --gold:#DCCB8B; --gold2:#f1e6b8; --purple:#6b2fb3; --text:#f7f2ff; --muted:#c3b2de;
+  --open:#8a5a00; --pre:#6b2fb3; --match:#2f6f9d; --celebrate:#b8860b; --dance:#c2185b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;background:linear-gradient(90deg,#3a0b63,#1a032f);border-bottom:3px solid var(--gold)}
+header h1{margin:0;font-size:26px;letter-spacing:.5px}
+header h1 span{color:var(--gold)}
+header .tag{font-size:13px;color:var(--muted)}
+.hdr-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+#clock{font-size:26px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums}
+button{font-family:inherit;cursor:pointer}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;color:#1a032f;background:var(--gold)}
+.btn.ghost{background:transparent;color:var(--text);border:2px solid var(--line)}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn.stop{background:#ff4d5e;color:#fff;font-size:18px;padding:12px 22px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:18px;padding:18px 20px}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.sec h2{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:10px}
+.sec .hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+.sec .len{margin-left:auto;font-size:13px;font-weight:400;color:var(--muted)}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.dot{width:14px;height:14px;border-radius:50%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.cue{position:relative;text-align:left;border:0;border-radius:12px;padding:12px 12px 10px;min-height:78px;color:#fff;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);transition:transform .06s}
+.cue:active{transform:scale(.97)}
+.cue .t{font-weight:800;font-size:15px;line-height:1.2}
+.cue .a{font-size:12px;opacity:.85;margin-top:3px}
+.cue .k{position:absolute;top:6px;right:8px;font-size:11px;opacity:.75;font-weight:700}
+.cue .x{position:absolute;bottom:6px;right:8px;font-size:11px;opacity:.7;background:rgba(0,0,0,.3);border-radius:5px;padding:1px 5px}
+.cue.playing{outline:4px solid var(--gold2);outline-offset:2px}
+.cue.empty{background:repeating-linear-gradient(45deg,#3a1d5c,#3a1d5c 10px,#32174f 10px,#32174f 20px);border:2px dashed var(--gold)}
+.cue .bar{position:absolute;left:0;bottom:0;height:4px;background:var(--gold2);width:0;border-radius:0 0 0 12px}
+.add{min-height:78px;border-radius:12px;border:2px dashed var(--line);background:transparent;color:var(--muted);font-weight:700}
+.tune{display:none;margin-top:8px;gap:6px;align-items:center;font-size:12px}
+body.tuning .tune{display:flex}
+.tune input{width:56px;background:rgba(0,0,0,.3);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:5px;padding:2px 4px}
+.tune .mk{font-size:11px;padding:3px 6px;border-radius:5px;border:0;background:rgba(0,0,0,.35);color:#fff}
+.side{display:flex;flex-direction:column;gap:18px}
+.now{margin:10px 0 4px;font-size:18px;font-weight:700}
+.next,.sub{color:var(--muted);font-size:13px}
+.prog{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:10px 0}
+.prog>div{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--gold))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mixlist{max-height:230px;overflow:auto;margin-top:10px;font-size:13px;border-top:1px solid var(--line);padding-top:6px}
+.mixlist div{display:flex;gap:8px;padding:3px 0;color:var(--muted);cursor:pointer}
+.mixlist div:hover{color:var(--text)}
+.mixlist div.on{color:var(--gold);font-weight:700}
+.mixlist div span:first-child{width:28px}
+#status{font-size:13px;color:var(--muted);margin-top:8px}
+#warn{display:none;background:#5a1a1a;border:1px solid #ff6b6b;color:#ffd7d7;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.np{font-size:14px;color:var(--muted)} .np b{color:var(--text)}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
+.vid{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.vid .vt{font-weight:700;font-size:14px}
+.vid .vs{font-size:12px;color:var(--muted)}
+.vid.ok .vs{color:#8fe3a8}
+.vid.done{opacity:.5}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pad{border-radius:10px;border:2px solid var(--gold);background:var(--panel2);color:var(--gold2);font-weight:800;font-size:12px;padding:10px 4px}
+.pad .i{font-size:22px;display:block}
+.pad:active{background:var(--gold);color:var(--panel)}
+#ov{position:fixed;inset:0;background:#000;display:none;z-index:99;flex-direction:column}
+#ov.on{display:flex}
+#ovbar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;color:var(--gold)}
+#ov video{flex:1;width:100%;background:#000}
+</style>
+</head>
+<body>
+<header>
+  <div style="font-size:34px">🤖</div>
+  <div><h1>[cy]BEARTECH <span>DJ Booth</span></h1><div class="tag">BIOBUZZ League Meets · Bainbridge Middle School · Saturday, December 12</div></div>
+  <div class="hdr-right">
+    <div id="clock"></div>
+    <button class="btn ghost" id="tuneBtn" title="Adjust where each song starts">Tune start times</button>
+    <button class="btn stop" id="stopBtn">■ STOP <kbd>Esc</kbd></button>
+  </div>
+</header>
+
+<main>
+  <div class="side" id="cues"></div>
+
+  <div class="side">
+    <div class="card">
+      <div id="warn"></div>
+      <div class="np" id="np">Nothing playing</div>
+      <div style="margin-top:10px"><div id="player"></div></div>
+      <div id="status">Loading Spotify player…</div>
+    </div>
+
+    <div class="card" id="walkCard">
+      <h2 style="margin:0 0 6px">Walk In Mix 👋</h2>
+      <div class="sub">Load in, inspection and lunch. Plays back to back and loops until you stop it.</div>
+      <div class="now" id="walkNow">—</div>
+      <div class="next" id="walkNext"></div>
+      <div class="prog"><div id="walkProg"></div></div>
+      <div class="row"><button class="btn" id="walkPlay">▶ Play Walk In Mix</button><button class="btn ghost" id="walkSkip">Skip ⏭</button></div>
+      <div class="mixlist" id="walkList"></div>
+    </div>
+
+    <div class="card" id="vidCard">
+      <h2 style="margin:0 0 6px">Opening Ceremony Videos 🎬</h2>
+      <div class="sub">Pick your videos folder once. The Booth matches the RTX, game animation and sponsor videos and remembers them in this browser.</div>
+      <div class="row" style="margin-top:10px">
+        <label class="btn">📁 Load my videos folder<input type="file" id="folderPick" webkitdirectory multiple hidden></label>
+        <button class="btn ghost small" id="vidReset">Reset checkmarks</button>
+      </div>
+      <div id="vidList" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card" id="outCard">
+      <h2 style="margin:0 0 6px">Goodbye Set 🎉</h2>
+      <div class="sub">FIRST walk out songs to send everyone home happy. Plays back to back until you stop it.</div>
+      <div class="now" id="outNow">—</div>
+      <div class="next" id="outNext"></div>
+      <div class="prog"><div id="outProg"></div></div>
+      <div class="row"><button class="btn" id="outPlay">▶ Play Goodbye Set</button><button class="btn ghost" id="outSkip">Skip ⏭</button></div>
+      <div class="mixlist" id="outList"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 6px">Fun Pads 🐝</h2>
+      <div class="sub">Made in the browser, so they play over or between songs even without Wi-Fi.</div>
+      <div class="pads" id="pads" style="margin-top:10px"></div>
+    </div>
+  </div>
+</main>
+
+<div id="ov"><div id="ovbar"><b id="ovtitle"></b><span><button class="btn small" id="ovFull">Full screen</button> <button class="btn small ghost" id="ovClose">Close ✕</button></span></div><video id="ovv" controls></video></div>
+
+<script>
+/* ---------- Songs: all from FIRST's approved FTC/FRC playlists (Oct 2026), plus the anthem ---------- */
+const T=(id,title,artist,dur,start=0)=>({uri:`spotify:track:${id}`,title,artist,dur,start});
+const C=(id,title,artist,dur,start,end)=>Object.assign(T(id,title,artist,dur,start),{clip:end-start});
+const NEED=(title,artist)=>({uri:'',title,artist,dur:0,start:0,need:true});
+
+const SECTIONS=[
+  {key:'open',name:'Opening Ceremony',color:'var(--open)',hint:'Mr. Roboto is the two minute warning. Anthem plays after the ROTC posts the colors.',len:0,cues:[
+    NEED('Mr. Roboto','Styx'),
+    T('4eZw1MSVRnibh5E3roM6Bz','Star Spangled Banner (Instrumental)','The U.S. Army Band',78),
+  ]},
+  {key:'pre',name:'Pre-Match',color:'var(--pre)',hint:'Queueing and team intros. Short burst, then stops on its own.',len:30,cues:[
+    T('2WfaOiMkCvy7F5fcp2zZ8L','Take on Me','a-ha',225,0),
+    T('62bOmKYxYg7dhrC6gH9vFn','Bye Bye Bye','*NSYNC',200,0),
+    T('08mG3Y1vljYA6bvDt4Wqkj','Back In Black','AC/DC',256,0),
+    T('5ubvP9oKmxLUVq506fgLhk',"Stayin' Alive",'Bee Gees',285,40),
+    T('2grjqo0Frpf2okIBiifQKs','September','Earth, Wind & Fire',215,0),
+    T('4sscDOZCkbLSlDqcCgUJnX','Whip It','DEVO',161,0),
+  ]},
+  {key:'match',name:'Match Play',color:'var(--match)',hint:'Start at "Go!" Plays until you press STOP or pick another cue.',len:0,cues:[
+    T('4zu9wo2FXoBSsKjO6tRB3R','Robot Rock','Daft Punk',288,0),
+    T('1hGvGM76KOX6tpAyaHB0au','No Limit','2 Unlimited',224,0),
+    T('6Sy9BUbgFse0n0LPA5lwy5','Sandstorm','Darude',225,0),
+    T('6sbXGUn9V9ZaLwLdOfpKRE','Larger Than Life','Backstreet Boys',233,0),
+    T('098ttCNmncrO4YvqWUNMvn','High Life','Daft Punk',202,0),
+    T('3aByRUC2BVL6Fs1zI723sd','Human After All','Daft Punk',320,0),
+    T('0ygoI3HcoGScxt879A23Uk',"Don't Stop",'ATB',221,0),
+    T('60Wf8wMmdoZ1GoIpOFYxkN','Lost In Space (Theme)','Apollo 440',206,0),
+    T('3QhQw1I5hMDkaddLrYUDxy','Galaxy','Alex Metric',434,0),
+    T('2EjN9jtgovwI8XSYnhoVmf','Feel The Vibe','Axwell, Errol Reid',427,0),
+    T('7GRv55NwkjxU2ysJLwzC9c','Speed Drive','Charli XCX',118,0),
+    T('2A3emhzbZo7eSvEUtAm3ZS','Phantom Pt. II','Justice',201,0),
+    T('03IxJiB8ZOH9hEQZF5mCNY','Feel The Volume','Jauz',230,0),
+    T('52LJ3hyknOijCrE5gCD0rE',"L'Amour Toujours","Gigi D'Agostino",242,0),
+    T('6DmLTNB2hdSXCwwaMQ4nEJ','Jupiter Funk','Carpainter',259,0),
+  ]},
+  {key:'celebrate',name:'Celebrate',color:'var(--celebrate)',hint:'Score reveals, inspections passed, awards. Short burst, then stops on its own.',len:15,cues:[
+    T('2ImcEehrSJF6qFPLH8ZOva','Crowd Cheering','Sound effect',31,0),
+    T('2RtaULyHlJgNTPBCONXKh4','Air Horn','Sound effect',6,0),
+    C('3K7Q9PHUWPTaknlbFPThn2','Celebration','Kool & The Gang',298,18,67),
+    T('3MrRksHupTVEQ7YbA0FsZK','The Final Countdown','Europe',310,0),
+    T('287pDdRjRYf7sd84fzupQo','Sweet Victory','David Glen Eisley',231,0),
+    T('7z3aH1QV2zwMKXxShBNOGe','Le Freak','CHIC',210,0),
+    C('3pv7Q5v2dpdefwdWIvE7yH','Shake It Off','Taylor Swift',219,7,53),
+  ]},
+  {key:'dance',name:'Dance & Crowd Rally',color:'var(--dance)',hint:'Breaks and delays. Full song, plays until you stop it.',len:0,cues:[
+    T('07Tx168RSsUS1HqkDIOZbH','Cupid Shuffle','Cupid',231,0),
+    T('2qYBZY6bR7l52BGhkBSk9O','Cha Cha Slide','Mr. C (DJ Casper)',222,0),
+    T('2OOMX91UGKRnSfPFM00cEs','Electric Slide','The Hit Crew',261,0),
+    T('4YOJFyjqh8eAcbKFfv88mV','Y.M.C.A.','Village People',286,0),
+    T('7eheoW4hxrH51ww2QePVwF','Gonna Make You Sweat','C & C Music Factory',244,0),
+    T('683hRieVmYdAhVA1DkjSAk','Space Jam',"Quad City DJ's",305,0),
+    T('5RKQ5NdjSh2QzD4MaunT91',"Don't Stop Believin'",'Journey',249,0),
+    T('3rQfYDjgpRy5LFlClpPQW9','Dancing with Myself','Billy Idol, Generation X',227,0),
+  ]},
+];
+const WALK=[
+  T('2C5SI38AMmqckQGnD1H2FO',"Signed, Sealed, Delivered (I'm Yours)",'Stevie Wonder',158),
+  T('4ZVZBc5xvMyV3WzWktn8i7','Everyday People','Sly & The Family Stone',142),
+  T('1udKn1oNKYQSQ9OmiIWCMu','Do You Believe in Magic?',"The Lovin' Spoonful",126),
+  T('2x1LQq8lsUzAA2wNj8yjC9','Pick Up the Pieces','Average White Band',240),
+  T('4Nwm4lvNRxXkGR6aMmtdKm','Fly Like an Eagle','Seal',255),
+  T('2Nc1Tl1qHWLAtBnqRJmkP3','Boogie Shoes','KC & The Sunshine Band',132),
+  T('2grjqo0Frpf2okIBiifQKs','September','Earth, Wind & Fire',215),
+  T('2WfaOiMkCvy7F5fcp2zZ8L','Take on Me','a-ha',225),
+  T('1hGvGM76KOX6tpAyaHB0au','No Limit','2 Unlimited',224),
+  T('0hSs4vOZo1OkRiAOoLafrT','Sirius','The Alan Parsons Project',107),
+];
+const OUTRO=[
+  T('0awINATL3jM05mPBp0y1fe','See You Later, Alligator','Bill Haley & His Comets',130),
+  T('4S1VYqwfkLit9mKVY3MXoo','Forever Young','Alphaville',227),
+  T('085diW9d1iWe9qeNQiDYOw','Soul Finger','The Bar-Kays',143),
+  T('6CU0zWIWVTEnmWpSjVHM93','You Gotta Be',"Des'ree",245),
+  T('7tUEDtHchueeUJTfEFEhii','Right Here (Human Nature Radio Mix)','SWV',227),
+  T('0tgBtQ0ISnMQOKorrN9HLX','Last Train Home','John Mayer',187),
+];
+
+/* ---------- Saved tweaks and added songs (this browser only) ---------- */
+const STORE='ftcDjBooth.v1';
+let saved={}; try{ saved=JSON.parse(localStorage.getItem(STORE)||'{}')||{}; }catch(e){}
+const persist=()=>{ try{ localStorage.setItem(STORE,JSON.stringify(saved)); }catch(e){} };
+saved.added=saved.added||{}; saved.fill=saved.fill||{};
+SECTIONS.forEach(s=>{
+  s.cues.forEach(c=>{ if(c.need&&saved.fill[c.title]) Object.assign(c,saved.fill[c.title],{need:false}); });
+  (saved.added[s.key]||[]).forEach(a=>s.cues.push(Object.assign({},a)));
+  s.cues.forEach(c=>{ const k=s.key+':'+c.uri; if(c.uri&&saved[k]!=null) c.start=saved[k]; });
+  if(saved['len:'+s.key]!=null) s.len=saved['len:'+s.key];
+});
+
+/* ---------- Spotify player (same engine as the Bee board) ---------- */
+let ctl=null, state={pos:0,dur:0,paused:true}, pendingSeek=null, readyCb=null;
+const $=id=>document.getElementById(id);
+const fmt=s=>{ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+if(location.protocol==='file:'){
+  $('warn').style.display='block';
+  $('warn').innerHTML='<b>Open this from its web link, not as a file.</b> Spotify only plays inside pages that come from a web address (like your Bee board on GitHub Pages). Opened as a file from Downloads, the player stays blank.';
+}
+window.onSpotifyIframeApiReady=(API)=>{
+  API.createController($('player'),{uri:WALK[0].uri,width:'100%',height:152},(c)=>{
+    ctl=c;
+    c.addListener('ready',()=>{ $('status').textContent='Spotify player ready. Signed in to Premium in this browser = full songs.'; if(readyCb){const f=readyCb;readyCb=null;f();} });
+    c.addListener('playback_update',e=>{
+      const d=e.data; state={pos:d.position/1000,dur:d.duration/1000,paused:d.isPaused,buffering:d.isBuffering,uri:d.playingURI};
+      if(pendingSeek && d.playingURI===pendingSeek.uri && !d.isPaused && !d.isBuffering && d.duration>0){
+        const off=Math.abs(state.pos-pendingSeek.t);
+        if(off<=2||pendingSeek.tries>=4||performance.now()-pendingSeek.at>8000){ pendingSeek=null; }
+        else if(performance.now()-pendingSeek.last>700){ pendingSeek.tries++; pendingSeek.last=performance.now(); c.seek(pendingSeek.t); }
+      }
+      if(current && d.playingURI===current.uri){ const el=$('npPos'); if(el) el.textContent=' · '+fmt(state.pos); }
+      if(current && current.dur>40 && d.duration>0 && d.duration<=31000){
+        $('warn').style.display='block';
+        $('warn').innerHTML='<b>Preview mode (30 second clips).</b> Click <b>Log in</b> inside the Spotify player, or sign in at open.spotify.com in this same browser with a <b>Premium</b> account, then reload this page.';
+      } else if(d.duration>31000 && location.protocol!=='file:'){ $('warn').style.display='none'; }
+    });
+  });
+};
+
+let current=null, stopTimer=null, cueBtn=null, cueStartedAt=0, cueLen=0;
+function playUri(item,startSec){
+  if(!ctl){ $('status').textContent='Spotify player is still loading. Try again in a second.'; return; }
+  current=item; clearTimeout(stopTimer);
+  $('np').innerHTML=`Now playing: <b>${esc(item.title)}</b> · ${esc(item.artist)}<span id="npPos"></span>`;
+  pendingSeek={uri:item.uri,t:Math.floor(startSec||0),tries:0,last:0,at:performance.now()};
+  let fired=false; const go=()=>{ if(fired) return; fired=true; ctl.play(); };
+  readyCb=go; setTimeout(go,1200);
+  ctl.loadUri(item.uri,false,Math.floor(startSec||0));
+}
+function clearCue(){ if(cueBtn){ cueBtn.classList.remove('playing'); const b=cueBtn.querySelector('.bar'); if(b) b.style.width=0; cueBtn=null; } }
+function stopAll(){
+  clearTimeout(stopTimer); if(ctl) ctl.pause(); clearCue();
+  sets.forEach(s=>{ if(s.running) s.stop(); });
+  stopPads(); current=null; $('np').textContent='Stopped';
+}
+
+/* ---------- Spotify link → track ---------- */
+function parseLink(u){ const m=String(u).match(/track[\/:]([A-Za-z0-9]{22})/); return m?'spotify:track:'+m[1]:null; }
+
+/* ---------- Cue buttons ---------- */
+const hotkeys='1234567890qwertyuiopasdfghjklzxcvbnm'.split(''); let keyMap={};
+function render(){
+  const root=$('cues'); root.innerHTML=''; let hk=0; keyMap={};
+  SECTIONS.forEach(s=>{
+    const sec=document.createElement('div'); sec.className='card sec';
+    const opts=[[0,'Full / until stopped'],[5,'5 s'],[8,'8 s'],[10,'10 s'],[15,'15 s'],[20,'20 s'],[30,'30 s'],[45,'45 s'],[60,'60 s']]
+      .map(([v,l])=>`<option value="${v}" ${v==s.len?'selected':''}>${l}</option>`).join('');
+    sec.innerHTML=`<h2><span class="dot" style="background:${s.color}"></span>${s.name}<span class="len">Clip length <select>${opts}</select></span></h2><p class="hint">${s.hint}</p><div class="grid"></div>`;
+    sec.querySelector('select').onchange=e=>{ s.len=+e.target.value; saved['len:'+s.key]=s.len; persist(); };
+    const g=sec.querySelector('.grid');
+    s.cues.forEach((c,i)=>{
+      const b=document.createElement('button'); b.className='cue'+(c.need?' empty':''); b.style.setProperty('--c',s.color);
+      if(c.need){
+        b.innerHTML=`<div class="t">${esc(c.title)}</div><div class="a">${esc(c.artist)} · tap to paste its Spotify link</div>`;
+        b.onclick=()=>{ const u=prompt(`In Spotify, find "${c.title}" by ${c.artist}, click ··· then Share, then Copy Song Link, and paste it here:`); const uri=parseLink(u||''); if(!uri){ if(u) alert('That did not look like a Spotify song link.'); return; }
+          saved.fill[c.title]={uri,dur:0,start:0}; persist(); Object.assign(c,{uri,need:false}); render(); };
+        g.appendChild(b); return;
+      }
+      const key=hotkeys[hk++]; if(key) keyMap[key]=()=>fire(s,c,b);
+      b.innerHTML=`<span class="k">${key?key.toUpperCase():''}</span><div class="t">${esc(c.title)}</div><div class="a">${esc(c.artist)}${c.clip?` · ${fmt(c.start)}–${fmt(c.start+c.clip)}`:''}</div>
+        ${c.mine?'<span class="x" title="Remove this song">✕</span>':''}
+        <div class="tune" onclick="event.stopPropagation()">start <input type="number" min="0" step="1" value="${c.start}"> s <button class="mk" title="Use the current position of the song that's playing">📍 mark now</button></div><div class="bar"></div>`;
+      b.onclick=e=>{ if(e.target.classList.contains('x')){ e.stopPropagation(); if(confirm('Remove "'+c.title+'"?')){ saved.added[s.key]=(saved.added[s.key]||[]).filter(a=>a.uri!==c.uri); persist(); s.cues.splice(i,1); render(); } return; } fire(s,c,b); };
+      const inp=b.querySelector('input');
+      inp.onchange=()=>{ c.start=Math.max(0,+inp.value||0); saved[s.key+':'+c.uri]=c.start; persist(); };
+      b.querySelector('.mk').onclick=e=>{ e.stopPropagation(); if(current===c){ c.start=Math.floor(state.pos); inp.value=c.start; saved[s.key+':'+c.uri]=c.start; persist(); } else { $('status').textContent='Play this cue first, then press "mark now" at the moment you want it to start.'; } };
+      g.appendChild(b);
+    });
+    const add=document.createElement('button'); add.className='add'; add.textContent='＋ Add a song (paste Spotify link)';
+    add.onclick=()=>{ const u=prompt('Paste a Spotify song link (in Spotify: ··· then Share, then Copy Song Link).\nUse only songs from FIRST\'s approved list.'); const uri=parseLink(u||''); if(!uri){ if(u) alert('That did not look like a Spotify song link.'); return; }
+      const title=prompt('Song name to show on the button:')||'New song'; const artist=prompt('Artist:')||'';
+      const c={uri,title,artist,dur:0,start:0,mine:true}; (saved.added[s.key]=saved.added[s.key]||[]).push(c); persist(); s.cues.push(Object.assign({},c)); render(); };
+    g.appendChild(add);
+    root.appendChild(sec);
+  });
+}
+function fire(s,c,b){
+  sets.forEach(x=>{ if(x.running) x.stop(); });
+  clearCue(); cueBtn=b; b.classList.add('playing');
+  playUri(c,c.start);
+  cueLen=c.clip||s.len; cueStartedAt=performance.now();
+  if(cueLen>0){ stopTimer=setTimeout(()=>{ if(current===c){ ctl.pause(); clearCue(); current=null; $('np').textContent='Cue finished'; } },cueLen*1000+700); }
+}
+setInterval(()=>{ if(cueBtn&&cueLen>0){ const p=Math.min(1,(performance.now()-cueStartedAt)/(cueLen*1000+700)); cueBtn.querySelector('.bar').style.width=(p*100)+'%'; } },100);
+
+/* ---------- Back to back sets (Walk In and Goodbye) ---------- */
+function makeSet(list,ids,label){
+  const S={running:false,idx:0,startedAt:0,len:0};
+  S.play=i=>{
+    if(!ctl){ $('status').textContent='Spotify player is still loading. Try again in a second.'; return; }
+    sets.forEach(x=>{ if(x!==S&&x.running) x.stop(); }); clearCue(); clearTimeout(stopTimer);
+    S.running=true; S.idx=((i%list.length)+list.length)%list.length; S.startedAt=performance.now(); S.len=list[S.idx].dur;
+    playUri(list[S.idx],0); $(ids.play).textContent='■ Stop '+label; S.ui();
+  };
+  S.stop=()=>{ S.running=false; if(ctl) ctl.pause(); $(ids.play).textContent='▶ Play '+label; S.ui(); };
+  S.tick=()=>{ if(!S.running) return; const t=list[S.idx], el=(performance.now()-S.startedAt)/1000;
+    const atEnd=state.uri===t.uri&&state.dur>0&&state.pos>=state.dur-1.2&&el>5;
+    if(el>=S.len+1.5||atEnd){ S.play(S.idx+1); return; } S.ui(); };
+  S.ui=()=>{ const t=list[S.idx], el=S.running?(performance.now()-S.startedAt)/1000:0;
+    $(ids.now).textContent=S.running?`♪ ${t.title} · ${t.artist}`:'—';
+    $(ids.next).textContent=S.running?`Next: ${list[(S.idx+1)%list.length].title} in ${fmt(S.len-el)}`:`${list.length} songs · click any song below to start there`;
+    $(ids.prog).style.width=S.running?Math.min(100,el/S.len*100)+'%':'0';
+    [...$(ids.list).children].forEach((d,k)=>d.classList.toggle('on',S.running&&k===S.idx)); };
+  $(ids.list).innerHTML=list.map((t,i)=>`<div data-i="${i}"><span>${i+1}.</span><span>${esc(t.title)} · ${esc(t.artist)}</span></div>`).join('');
+  $(ids.list).onclick=e=>{ const d=e.target.closest('[data-i]'); if(d) S.play(+d.dataset.i); };
+  $(ids.play).onclick=()=>S.running?S.stop():S.play(S.idx);
+  $(ids.skip).onclick=()=>{ if(S.running) S.play(S.idx+1); };
+  setInterval(S.tick,250); S.ui(); return S;
+}
+const sets=[
+  makeSet(WALK,{play:'walkPlay',skip:'walkSkip',now:'walkNow',next:'walkNext',prog:'walkProg',list:'walkList'},'Walk In Mix'),
+  makeSet(OUTRO,{play:'outPlay',skip:'outSkip',now:'outNow',next:'outNext',prog:'outProg',list:'outList'},'Goodbye Set'),
+];
+
+/* ---------- Opening ceremony videos (local files, saved in this browser) ---------- */
+const VSLOTS=[
+  {id:'rtx',title:'RTX Welcome Video (MUST PLAY)',re:/rtx|welcome/i},
+  {id:'anim',title:'BIOBUZZ Game Animation',re:/animation/i},
+  {id:'walk',title:'BIOBUZZ Field Walkthrough',re:/walkthrough/i},
+];
+let vdone=saved.vdone||{}; let vnames=saved.vnames||{}; let vextra=saved.vextra||[];
+let db=null;
+function idb(){return new Promise(r=>{if(db)return r(db);try{const q=indexedDB.open('ftcDjBooth',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>{db=q.result;r(db)};q.onerror=()=>r(null);}catch(e){r(null)}});}
+async function putF(k,f){const d=await idb();if(!d)return;return new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(f,k);t.oncomplete=r;t.onerror=r;});}
+async function getF(k){const d=await idb();if(!d)return null;return new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null);});}
+const mem={};
+function allV(){ return VSLOTS.concat(vextra); }
+function renderV(){
+  $('vidList').innerHTML=allV().map(v=>`<div class="vid ${vnames[v.id]?'ok':''} ${vdone[v.id]?'done':''}"><div><div class="vt">${esc(v.title)}</div><div class="vs">${vnames[v.id]?'✓ '+esc(vnames[v.id]):'Not loaded yet'}</div></div>
+    <div class="row"><button class="btn small" data-p="${v.id}">▶ Play</button><button class="btn ghost small" data-d="${v.id}">${vdone[v.id]?'Undo':'✓'}</button></div></div>`).join('');
+}
+$('vidList').onclick=async e=>{
+  const p=e.target.dataset.p, d=e.target.dataset.d;
+  if(d){ vdone[d]=!vdone[d]; saved.vdone=vdone; persist(); renderV(); }
+  if(p){ const f=mem[p]||await getF(p); if(!f){ alert('Load your videos folder first.'); return; }
+    if(ctl) ctl.pause(); stopPads(); const v=allV().find(x=>x.id===p);
+    $('ovtitle').textContent=v.title; $('ovv').src=URL.createObjectURL(f); $('ov').classList.add('on'); $('ovv').play(); }
+};
+$('folderPick').onchange=async e=>{
+  const files=[...e.target.files].filter(f=>/\.(mp4|mov|m4v|webm)$/i.test(f.name)); const got=[];
+  for(const f of files){
+    let v=VSLOTS.find(s=>s.re.test(f.name));
+    if(!v){ if(/opener/i.test(f.name)) continue; v=vextra.find(x=>x.file===f.name); if(!v){ v={id:'x'+vextra.length+Date.now(),title:f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' '),file:f.name}; vextra.push(v); } }
+    mem[v.id]=f; await putF(v.id,f); vnames[v.id]=f.name; got.push(f.name);
+  }
+  saved.vnames=vnames; saved.vextra=vextra; persist(); renderV();
+  alert(got.length?'Loaded:\n\n'+got.join('\n')+(files.some(f=>/opener/i.test(f.name))?'\n\n(Skipped the Event Opener. FIRST plays it only at advancement events.)':''):'No videos found in that folder.');
+};
+$('vidReset').onclick=()=>{ vdone={}; saved.vdone=vdone; persist(); renderV(); };
+$('ovClose').onclick=()=>{ $('ovv').pause(); $('ov').classList.remove('on'); if(document.fullscreenElement) document.exitFullscreen(); };
+$('ovFull').onclick=()=>$('ov').requestFullscreen&&$('ov').requestFullscreen();
+renderV();
+
+/* ---------- Fun pads (Web Audio) ---------- */
+let AC=null,master=null; const live=new Set();
+function ac(){ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=.8; master.connect(AC.destination);} if(AC.state==='suspended') AC.resume(); return AC; }
+function trk(n){ live.add(n); n.onended=()=>live.delete(n); }
+function stopPads(){ live.forEach(n=>{try{n.stop()}catch(e){}}); live.clear(); }
+function tone(f,t0,d,type='square',v=.25,f2){ const a=ac(),o=a.createOscillator(),g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t0+d);
+  g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(v,t0+.01); g.gain.setValueAtTime(v,t0+d*.8); g.gain.linearRampToValueAtTime(0,t0+d); o.connect(g).connect(master); o.start(t0); o.stop(t0+d+.02); trk(o); }
+function noise(t0,d,v=.3,ft,fq,q=1){ const a=ac(),b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),x=b.getChannelData(0); for(let i=0;i<x.length;i++) x[i]=Math.random()*2-1;
+  const s=a.createBufferSource(); s.buffer=b; const g=a.createGain(); g.gain.setValueAtTime(v,t0); g.gain.exponentialRampToValueAtTime(.001,t0+d); let n=s;
+  if(ft){ const f=a.createBiquadFilter(); f.type=ft; f.frequency.value=fq; f.Q.value=q; n.connect(f); n=f; } n.connect(g).connect(master); s.start(t0); trk(s); }
+const SFX={
+  bee(){ const a=ac(),t=a.currentTime,o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain(),g=a.createGain(),f=a.createBiquadFilter();
+    o.type='sawtooth'; l.frequency.value=7; lg.gain.value=18; l.connect(lg).connect(o.frequency); f.type='bandpass'; f.frequency.value=900; f.Q.value=2;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.35,t+.2); g.gain.setValueAtTime(.35,t+1.6); g.gain.linearRampToValueAtTime(0,t+2.2);
+    o.frequency.setValueAtTime(200,t); o.frequency.linearRampToValueAtTime(260,t+1); o.frequency.linearRampToValueAtTime(190,t+2.2);
+    o.connect(f).connect(g).connect(master); o.start(t); l.start(t); o.stop(t+2.3); l.stop(t+2.3); trk(o); trk(l); },
+  drumroll(){ const t=ac().currentTime; for(let i=0;i<46;i++) noise(t+i*.045,.05,.05+i*.006,'bandpass',1800,.8); noise(t+2.07,.6,.6,'lowpass',900); tone(60,t+2.07,.4,'sine',.6,40); },
+  robot(){ const t=ac().currentTime; for(let i=0;i<10;i++) tone(300+Math.random()*1200,t+i*.09,.07,'square',.15); tone(880,t+1,.15,'sine',.2,440); },
+  countdown(){ const t=ac().currentTime; [0,1,2].forEach(i=>tone(880,t+i,.18,'sine',.35)); tone(1320,t+3,.7,'sine',.4); },
+  tada(){ const t=ac().currentTime; [[523,0,.12],[659,.12,.12],[784,.24,.12],[1047,.36,.7]].forEach(([f,d,l])=>{ tone(f,t+d,l,'triangle',.3); tone(f/2,t+d,l,'square',.08); }); },
+  rimshot(){ const t=ac().currentTime; tone(180,t,.12,'sine',.5,80); noise(t+.25,.08,.4,'highpass',2000); tone(150,t+.25,.1,'sine',.4,70); noise(t+.5,.8,.35,'highpass',6000); },
+  whoop(){ const t=ac().currentTime; tone(300,t,.5,'square',.15,1200); tone(300,t+.55,.5,'square',.15,1200); },
+  byebye(){ const t=ac().currentTime; [[784,0],[659,.25],[523,.5]].forEach(([f,d])=>{ tone(f,t+d,.5,'sine',.35); tone(f*2,t+d,.3,'sine',.08); }); },
+};
+[['bee','🐝','Bee Buzz'],['drumroll','🥁','Drum Roll'],['robot','🤖','Robot Beeps'],['countdown','⏱️','3·2·1 Go'],
+ ['tada','🎉','Ta-da!'],['rimshot','🥁','Ba-dum-tss'],['whoop','🚨','Whoop'],['byebye','👋','Bye Bye']]
+ .forEach(([k,i,l])=>{ const b=document.createElement('button'); b.className='pad'; b.innerHTML=`<span class="i">${i}</span>${l}`; b.onclick=()=>SFX[k](); $('pads').appendChild(b); });
+
+/* ---------- wiring ---------- */
+$('stopBtn').onclick=stopAll;
+$('tuneBtn').onclick=()=>{ document.body.classList.toggle('tuning'); $('tuneBtn').textContent=document.body.classList.contains('tuning')?'Done tuning':'Tune start times'; };
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+  if(e.key==='Escape'){ if($('ov').classList.contains('on')) $('ovClose').click(); else stopAll(); return; }
+  const f=keyMap[e.key.toLowerCase()]; if(f){ e.preventDefault(); f(); }
+});
+const tick=()=>{ $('clock').textContent=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }; tick(); setInterval(tick,10000);
+render();
+</script>
+<script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
+</body>
+</html>
